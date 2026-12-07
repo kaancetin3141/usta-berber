@@ -1,0 +1,189 @@
+// Usta Berber — Veritabanı Şeması
+// Rol sistemi: OWNER (işletme sahibi) | EMPLOYEE (berber/çalışan) | CUSTOMER (müşteri)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  phone        String?
+  role         String   @default("CUSTOMER") // OWNER | EMPLOYEE | CUSTOMER
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  barber        Barber?
+  appointments  Appointment[]  @relation("CustomerAppointments")
+  reviews       Review[]
+  notesWritten  CustomerNote[] @relation("NoteAuthor")
+  notesAbout    CustomerNote[] @relation("NoteSubject")
+  notifications Notification[]
+}
+
+model Barber {
+  id       String  @id @default(cuid())
+  userId   String  @unique
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title    String  @default("Berber")
+  bio      String?
+  photoUrl String?
+  isActive Boolean @default(true)
+  sortOrder Int    @default(0)
+
+  services       BarberService[]
+  appointments   Appointment[]
+  workingDays    WorkingDay[]
+  portfolioItems PortfolioItem[]
+  reviews        Review[]
+  timeOffs       TimeOff[]
+}
+
+// Berber <-> Hizmet çoktan çoza ilişki (her berberin yapabildiği hizmetler)
+model BarberService {
+  barberId  String
+  barber    Barber  @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([barberId, serviceId])
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  durationMin Int      @default(30)
+  price       Float    @default(0)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+
+  barbers      BarberService[]
+  appointments Appointment[]
+}
+
+// Berberin haftalık çalışma programı (0 = Pazar, 6 = Cumartesi)
+model WorkingDay {
+  id        String @id @default(cuid())
+  barberId  String
+  barber    Barber @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  dayOfWeek Int
+  startTime String @default("09:00") // HH:mm
+  endTime   String @default("18:00") // HH:mm
+
+  @@unique([barberId, dayOfWeek])
+}
+
+model Appointment {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   User     @relation("CustomerAppointments", fields: [customerId], references: [id])
+  barberId   String
+  barber     Barber   @relation(fields: [barberId], references: [id])
+  serviceId  String
+  service    Service  @relation(fields: [serviceId], references: [id])
+  date       String   // YYYY-MM-DD (yerel tarih)
+  startTime  String   // HH:mm
+  endTime    String   // HH:mm
+  status     String   @default("CONFIRMED") // CONFIRMED | COMPLETED | CANCELLED | NO_SHOW
+  price      Float    // randevu anındaki fiyat anlık görüntüsü
+  notes      String?  // müşterinin randevu notu
+  staffNote  String?  // berberin randevu/müşteri notu
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  review     Review?
+
+  @@unique([barberId, date, startTime])
+}
+
+model PortfolioItem {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  imageUrl    String
+  barberId    String?
+  barber      Barber?  @relation(fields: [barberId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  sortOrder   Int      @default(0)
+}
+
+model Review {
+  id            String       @id @default(cuid())
+  customerId    String
+  customer      User         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  barberId      String
+  barber        Barber       @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  appointmentId String?      @unique // bir randevu yalnızca bir kez değerlendirilebilir
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  rating        Int          // 1-5
+  comment       String?
+  isHidden      Boolean      @default(false) // işletme sahibi moderasyonu
+  createdAt     DateTime     @default(now())
+}
+
+// Müşteri takibi: işletme/berberin müşteri hakkında tuttuğu notlar
+model CustomerNote {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   User     @relation("NoteSubject", fields: [customerId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User     @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  note       String
+  createdAt  DateTime @default(now())
+}
+
+// Berberin tarih bazlı izinleri (tatil, rapor, özel durum).
+// startTime/EndTime null ise gün boyu izin; doluysa gün içi saat aralığı kapalıdır.
+model TimeOff {
+  id        String   @id @default(cuid())
+  barberId  String
+  barber    Barber   @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  date      String   // YYYY-MM-DD
+  startTime String?  // HH:mm (null = tam gün)
+  endTime   String?  // HH:mm
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@unique([barberId, date])
+}
+
+// Uygulama içi bildirimler (yeni randevu, iptal, durum değişikliği, yeni yorum)
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String    // NEW_BOOKING | BOOKING_CANCELLED | STATUS_CHANGED | NEW_REVIEW
+  title     String
+  body      String?
+  link      String?
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  @@index([userId, createdAt])
+}
+
+model ShopSettings {
+  id        String  @id @default("main")
+  name      String  @default("Usta Berber")
+  slogan    String  @default("Ustanın elinden, ustalık işi")
+  address   String
+  district  String
+  city      String
+  phone     String
+  email     String?
+  about     String
+  lat       Float?
+  lng       Float?
+  openTime  String  @default("09:00")
+  closeTime String  @default("20:00")
+  instagram String?
+  whatsapp  String?
+}

@@ -1,0 +1,136 @@
+{
+  "interior": [
+    {
+      "name": "interior-1.jpg",
+      "size": 233787,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/e8a425c6d23d.jpg",
+      "w": "1024px",
+      "h": "1024px"
+    },
+    {
+      "name": "interior-2.jpg",
+      "size": 344118,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/f58dc1376d9f.jpg",
+      "w": "1376px",
+      "h": "768px"
+    },
+    {
+      "name": "interior-3.jpg",
+      "size": 116537,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/622768dfdb17.jpg",
+      "w": "1024px",
+      "h": "1024px"
+    },
+    {
+      "name": "interior-4.jpg",
+      "size": 322254,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/e0cafb93a43d.jpg",
+      "w": "1400px",
+      "h": "930px"
+    }
+  ],
+  "cut": [
+    {
+      "name": "cut-1.jpg",
+      "size": 322786,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/37b05eb592f7.jpg",
+      "w": "1200px",
+      "h": "1200px"
+    },
+    {
+      "name": "cut-2.jpg",
+      "size": 173272,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/1866f8720695.jpg",
+      "w": "1000px",
+      "h": "1250px"
+    },
+    {
+      "name": "cut-3.jpg",
+      "size": 115774,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/f95977bd6fd5.jpg",
+      "w": "1200px",
+      "h": "675px"
+    },
+    {
+      "name": "cut-4.jpg",
+      "size": 85902,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/e398f40cfcbd.jpg",
+      "w": "1100px",
+      "h": "733px"
+    },
+    {
+      "name": "cut-5.jpg",
+      "size": 675007,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/c750747fb3ef.jpg",
+      "w": "2656px",
+      "h": "1771px"
+    },
+    {
+      "name": "cut-6.jpg",
+      "size": 42456,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/497674ff3f5a.jpg",
+      "w": "736px",
+      "h": "1103px"
+    }
+  ],
+  "barber": [
+    {
+      "name": "barber-1.jpg",
+      "size": 460288,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/7310008505cd.jpg",
+      "w": "3000px",
+      "h": "1773px"
+    },
+    {
+      "name": "barber-2.jpg",
+      "size": 466183,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/6de8ed624d58.jpg",
+      "w": "3000px",
+      "h": "2000px"
+    },
+    {
+      "name": "barber-3.jpg",
+      "size": 201592,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/d17bd3d215a9.jpg",
+      "w": "1600px",
+      "h": "1133px"
+    },
+    {
+      "name": "barber-4.jpg",
+      "size": 203281,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/c7e368c751b2.jpg",
+      "w": "1536px",
+      "h": "1024px"
+    }
+  ],
+  "beard": [
+    {
+      "name": "beard-1.jpg",
+      "size": 103128,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/50289866a7ad.jpg",
+      "w": "1000px",
+      "h": "988px"
+    },
+    {
+      "name": "beard-2.jpg",
+      "size": 93064,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/d46a1251a98b.jpg",
+      "w": "1280px",
+      "h": "720px"
+    },
+    {
+      "name": "beard-3.jpg",
+      "size": 178743,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/1ca7aa875e0d.jpg",
+      "w": "1254px",
+      "h": "1254px"
+    },
+    {
+      "name": "beard-4.jpg",
+      "size": 2143857,
+      "url": "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/b5c26f159f8c.jpg",
+      "w": "2000px",
+      "h": "1333px"
+    }
+  ]
+}
