@@ -34,7 +34,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn, formatDateTr, formatPriceTRY, STATUS_LABELS } from "@/lib/utils";
+import { cn, formatDateTr, formatPriceTRY, hasStarted, STATUS_LABELS } from "@/lib/utils";
 
 type Appt = {
   id: string;
@@ -283,7 +283,7 @@ export function AppointmentsManager({
                                   size="sm"
                                   variant="outline"
                                   className="border-emerald-600/40 text-emerald-400 hover:bg-emerald-600/10"
-                                  disabled={busyId === a.id}
+                                  disabled={busyId === a.id || !hasStarted(a.date, a.startTime)}
                                   onClick={() => setStatus(a, "COMPLETED")}
                                 >
                                   {busyId === a.id ? (
@@ -304,7 +304,10 @@ export function AppointmentsManager({
                                     <DropdownMenuItem onClick={() => setStatus(a, "CANCELLED")}>
                                       <CircleX /> İptal et
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => setStatus(a, "NO_SHOW")}>
+                                    <DropdownMenuItem
+                                      disabled={!hasStarted(a.date, a.startTime)}
+                                      onClick={() => setStatus(a, "NO_SHOW")}
+                                    >
                                       <UserX /> Gelmedi işaretle
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />

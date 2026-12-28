@@ -101,7 +101,8 @@ model Appointment {
 
   review     Review?
 
-  @@unique([barberId, date, startTime])
+  // Çakışma kontrolü lockAndCheckConflict içinde: iptal edilen kayıt geçmişte kalır
+  @@index([barberId, date])
 }
 
 model PortfolioItem {

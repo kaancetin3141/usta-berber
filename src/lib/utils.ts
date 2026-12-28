@@ -59,6 +59,19 @@ export function minutesToTime(mins: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
+/** Randevunun başlangıç saati geldi mi? (Europe/Istanbul) */
+export function hasStarted(date: string, startTime: string, now = Date.now()): boolean {
+  return now >= Date.parse(`${date}T${startTime}:00+03:00`);
+}
+
+/** İki saat aralığı ("HH:mm") çakışıyor mu? Uç uca gelenler çakışmaz. */
+export function timesOverlap(
+  a: { startTime: string; endTime: string },
+  b: { startTime: string; endTime: string }
+): boolean {
+  return a.startTime < b.endTime && b.startTime < a.endTime;
+}
+
 export const STATUS_LABELS: Record<string, string> = {
   CONFIRMED: "Onaylandı",
   COMPLETED: "Tamamlandı",

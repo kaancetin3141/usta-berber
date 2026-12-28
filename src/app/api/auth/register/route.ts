@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, createSession } from "@/lib/auth";
 import { handleApiError } from "@/lib/api";
+import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 
 const registerSchema = z.object({
   name: z.string().min(2, "Ad soyad en az 2 karakter olmalı"),
@@ -16,6 +17,13 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const data = registerSchema.parse(body);
     const email = data.email.toLowerCase().trim();
+
+    if (!checkRateLimit(`register:${clientIp(req)}`, 10, 10 * 60_000).allowed) {
+      return NextResponse.json(
+        { error: "Çok fazla deneme yapıldı. 10 dakika sonra tekrar deneyin." },
+        { status: 429 }
+      );
+    }
 
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {

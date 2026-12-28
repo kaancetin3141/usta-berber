@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { handleApiError } from "@/lib/api";
+import { todayStr } from "@/lib/utils";
 
 const updateSchema = z.object({
   name: z.string().min(2).optional(),
@@ -86,7 +87,7 @@ export async function DELETE(
     const { id } = await params;
 
     const futureCount = await prisma.appointment.count({
-      where: { barberId: id, date: { gte: new Date().toISOString().slice(0, 10) }, status: "CONFIRMED" },
+      where: { barberId: id, date: { gte: todayStr() }, status: "CONFIRMED" },
     });
     if (futureCount > 0) {
       return NextResponse.json(

@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { handleApiError } from "@/lib/api";
 import { timeToMinutes, minutesToTime, todayStr, formatDateTr } from "@/lib/utils";
-import { getAvailableSlots } from "@/lib/slots";
+import { getAvailableSlots, lockAndCheckConflict } from "@/lib/slots";
 import { createNotifications, getStaffUserIds } from "@/lib/notifications";
 
 const createSchema = z.object({
@@ -90,17 +90,10 @@ export async function POST(req: NextRequest) {
 
     const endTime = minutesToTime(timeToMinutes(data.startTime) + service.durationMin);
 
-    // Transaction: aynı slotteki İPTAL durumundaki eski kayıt temizlenir,
-    // DB seviyesindeki @@unique kilit aktif randevuları korumaya devam eder.
+    // Aynı anda gelen iki istek çakışan saatleri alamasın diye kilit altında yeniden bakılır.
     const appointment = await prisma.$transaction(async (tx) => {
-      await tx.appointment.deleteMany({
-        where: {
-          barberId: barber.id,
-          date: data.date,
-          startTime: data.startTime,
-          status: "CANCELLED",
-        },
-      });
+      const slot = { barberId: barber.id, date: data.date, startTime: data.startTime, endTime };
+      if (await lockAndCheckConflict(tx, slot)) return null;
       return tx.appointment.create({
         data: {
           customerId: user.id,
@@ -119,6 +112,13 @@ export async function POST(req: NextRequest) {
         },
       });
     });
+
+    if (!appointment) {
+      return NextResponse.json(
+        { error: "Seçtiğiniz saat az önce doldu. Lütfen başka bir saat seçin." },
+        { status: 409 }
+      );
+    }
 
     // Berber ve işletme sahibini yeni randevudan haberdar et
     const staffIds = await getStaffUserIds(barber.user.id);

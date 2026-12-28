@@ -349,6 +349,12 @@ function TimeoffDialog({
       toast.success(
         `${barber.name} için ${formatDateTr(date, false)} tarihi izinli işaretlendi.`
       );
+      if (data.conflicts > 0) {
+        toast.warning(
+          `Bu izinle çakışan ${data.conflicts} onaylı randevu var. Randevular sayfasından müşterilere haber verip iptal edin.`,
+          { duration: 15000 }
+        );
+      }
       onClose();
       router.refresh();
     } catch {

@@ -34,7 +34,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { cn, formatDateTr, formatPriceTRY, STATUS_LABELS } from "@/lib/utils";
+import { cn, formatDateTr, formatPriceTRY, hasStarted, STATUS_LABELS } from "@/lib/utils";
 
 type Appt = {
   id: string;
@@ -305,7 +305,7 @@ function AppointmentCard({
             >
               {formatPriceTRY(appt.price)}
             </span>
-            {onCancel && appt.status === "CONFIRMED" && (
+            {onCancel && appt.status === "CONFIRMED" && !hasStarted(appt.date, appt.startTime) && (
               <Button size="sm" variant="outline" onClick={onCancel} className="text-destructive hover:bg-destructive/10">
                 İptal Et
               </Button>

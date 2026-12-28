@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { handleApiError } from "@/lib/api";
-import { todayStr, timeToMinutes } from "@/lib/utils";
+import { todayStr, timeToMinutes, timesOverlap } from "@/lib/utils";
 
 const createSchema = z
   .object({
@@ -74,7 +74,17 @@ export async function POST(req: NextRequest) {
         reason: data.reason?.trim() || null,
       },
     });
-    return NextResponse.json({ timeOff }, { status: 201 });
+    // İzin randevuları iptal etmez; sahibin müşterilere haber vermesi için sayısı döner
+    const booked = await prisma.appointment.findMany({
+      where: { barberId: data.barberId, date: data.date, status: "CONFIRMED" },
+      select: { startTime: true, endTime: true },
+    });
+    const { startTime, endTime } = timeOff;
+    const conflicts =
+      startTime && endTime
+        ? booked.filter((a) => timesOverlap(a, { startTime, endTime })).length
+        : booked.length;
+    return NextResponse.json({ timeOff, conflicts }, { status: 201 });
   } catch (err) {
     return handleApiError(err);
   }

@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes } from "crypto";
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
@@ -8,9 +9,21 @@ import { prisma } from "@/lib/prisma";
 const SESSION_COOKIE = "usta-session";
 const SESSION_DAYS = 7;
 
+// AUTH_SECRET yoksa süreç başına rastgele üretilir: depo herkese açık olduğu için sabit bir
+// yedek, işletme sahibi oturumunun taklit edilmesine izin verirdi. globalThis, route
+// paketleri arasında aynı değerin kullanılmasını sağlar.
+const shared = globalThis as unknown as { ustaBerberSecret?: string };
+
 function getSecret(): Uint8Array {
-  // Üretimde AUTH_SECRET ortam değişkeni kullanılmalı; geliştirmede sabit anahtar.
-  const secret = process.env.AUTH_SECRET || "usta-berber-dev-secret-key-change-in-production";
+  let secret = process.env.AUTH_SECRET;
+  // .env.example'daki örnek değer de herkese açık
+  if (!secret || secret === "change-me-to-a-long-random-secret") {
+    if (!shared.ustaBerberSecret) {
+      console.warn("AUTH_SECRET tanımlı değil: yeniden başlatınca herkes çıkışa düşer.");
+      shared.ustaBerberSecret = randomBytes(32).toString("hex");
+    }
+    secret = shared.ustaBerberSecret;
+  }
   return new TextEncoder().encode(secret);
 }
 
