@@ -7,7 +7,7 @@ export default async function PanelAppointmentsPage() {
   const user = await requireRolePage("OWNER", "EMPLOYEE");
   const today = todayStr();
 
-  const [appointments, barbers] = await Promise.all([
+  const [appointments, barbers, waitlist] = await Promise.all([
     prisma.appointment.findMany({
       where: {
         date: { gte: today },
@@ -27,6 +27,18 @@ export default async function PanelAppointmentsPage() {
       include: { user: { select: { name: true } } },
       orderBy: { sortOrder: "asc" },
     }),
+    prisma.waitlistEntry.findMany({
+      where: {
+        date: { gte: today },
+        ...(user.role === "EMPLOYEE" && user.barberId ? { barberId: user.barberId } : {}),
+      },
+      orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+      include: {
+        customer: { select: { name: true, phone: true } },
+        barber: { include: { user: { select: { name: true } } } },
+        service: { select: { name: true } },
+      },
+    }),
   ]);
 
   return (
@@ -40,6 +52,7 @@ export default async function PanelAppointmentsPage() {
         price: a.price,
         notes: a.notes,
         staffNote: a.staffNote,
+        loyaltyUsed: a.loyaltyUsed,
         customerId: a.customer.id,
         customerName: a.customer.name,
         customerPhone: a.customer.phone,
@@ -48,6 +61,14 @@ export default async function PanelAppointmentsPage() {
         serviceName: a.service.name,
       }))}
       barbers={barbers.map((b) => ({ id: b.id, name: b.user.name }))}
+      waitlist={waitlist.map((w) => ({
+        id: w.id,
+        date: w.date,
+        customerName: w.customer.name,
+        customerPhone: w.customer.phone,
+        barberName: w.barber.user.name,
+        serviceName: w.service.name,
+      }))}
       canSeeAllBarbers={user.role === "OWNER"}
     />
   );

@@ -12,11 +12,13 @@ import {
   Scissors,
   CalendarDays,
   StickyNote,
+  Hourglass,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, formatDateTr, formatPriceTRY, todayStr, addDaysStr, DAY_NAMES_TR } from "@/lib/utils";
+import { discountedPrice, type LoyaltyCard } from "@/lib/loyalty";
 
 type Service = {
   id: string;
@@ -40,16 +42,24 @@ export function BookingWizard({
   services,
   barbers,
   preselectedServiceId,
+  preselectedBarberId,
+  preselectedDate,
+  loyalty,
+  initialWaiting,
 }: {
   services: Service[];
   barbers: Barber[];
   preselectedServiceId: string | null;
+  preselectedBarberId: string | null;
+  preselectedDate: string | null;
+  loyalty: LoyaltyCard | null;
+  initialWaiting: string[]; // "berber|hizmet|tarih"
 }) {
   const router = useRouter();
-  const [step, setStep] = React.useState(preselectedServiceId ? 1 : 0);
+  const [step, setStep] = React.useState(preselectedBarberId ? 2 : preselectedServiceId ? 1 : 0);
   const [serviceId, setServiceId] = React.useState<string | null>(preselectedServiceId);
-  const [barberId, setBarberId] = React.useState<string | null>(null);
-  const [date, setDate] = React.useState<string>(todayStr());
+  const [barberId, setBarberId] = React.useState<string | null>(preselectedBarberId);
+  const [date, setDate] = React.useState<string>(preselectedDate ?? todayStr());
   const [time, setTime] = React.useState<string | null>(null);
   const [notes, setNotes] = React.useState("");
   // Slot verisi: anahtar (berber|hizmet|tarih) ile birlikte saklanır;
@@ -57,6 +67,12 @@ export function BookingWizard({
   const [slotData, setSlotData] = React.useState<{ key: string; slots: string[] } | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [done, setDone] = React.useState(false);
+  const [wantsReward, setWantsReward] = React.useState((loyalty?.rewards ?? 0) > 0);
+  const [waiting, setWaiting] = React.useState(() => new Set(initialWaiting));
+  const [joining, setJoining] = React.useState(false);
+  const [reload, setReload] = React.useState(0);
+  // Randevu alınınca router.refresh() yeni ödül sayısını getirir; ödül bittiyse seçim düşer.
+  const useReward = wantsReward && (loyalty?.rewards ?? 0) > 0;
 
   const service = services.find((s) => s.id === serviceId) ?? null;
   const availableBarbers = barbers.filter((b) => service && b.serviceIds.includes(service.id));
@@ -77,6 +93,10 @@ export function BookingWizard({
     return list;
   }, []);
 
+  const worksOnDate = !!barber?.workingDays.includes(
+    dates.find((d) => d.value === date)?.weekday ?? -1
+  );
+
   // Berber veya tarih değişince slotları çek
   React.useEffect(() => {
     if (step !== 2 || !barberId || !serviceId || !slotKey) return;
@@ -95,7 +115,34 @@ export function BookingWizard({
     return () => {
       cancelled = true;
     };
-  }, [step, barberId, serviceId, date, slotKey]);
+  }, [step, barberId, serviceId, date, slotKey, reload]);
+
+  const joinWaitlist = async () => {
+    if (!slotKey) return;
+    setJoining(true);
+    try {
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ barberId, serviceId, date }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error ?? "Sıraya girilemedi.");
+        if (res.status === 409) {
+          setSlotData(null);
+          setReload((n) => n + 1);
+        } // bu arada yer açılmış: saatler yenilenir
+        return;
+      }
+      setWaiting((prev) => new Set(prev).add(slotKey));
+      toast.success("Bekleme listesindesiniz.");
+    } catch {
+      toast.error("Bağlantı hatası.");
+    } finally {
+      setJoining(false);
+    }
+  };
 
   const submit = async () => {
     if (!serviceId || !barberId || !time) return;
@@ -110,6 +157,7 @@ export function BookingWizard({
           date,
           startTime: time,
           notes: notes.trim() || null,
+          useReward,
         }),
       });
       const data = await res.json();
@@ -337,7 +385,26 @@ export function BookingWizard({
                 </div>
               ) : slots.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
-                  Bu gün için müsait saat kalmadı. Başka bir gün deneyin.
+                  {worksOnDate
+                    ? "Bu gün için müsait saat kalmadı."
+                    : "Berber bu gün çalışmıyor. Başka bir gün seçin."}
+                  {worksOnDate &&
+                    (slotKey && waiting.has(slotKey) ? (
+                      <p className="mt-3 px-4 font-medium text-foreground">
+                        Bekleme listesindesiniz. Yer açılınca hesabınıza bildirim düşer.
+                      </p>
+                    ) : (
+                      <div className="mt-4 px-4">
+                        <Button variant="outline" onClick={joinWaitlist} disabled={joining}>
+                          {joining ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Hourglass className="h-4 w-4" />
+                          )}
+                          Yer Açılınca Haber Ver
+                        </Button>
+                      </div>
+                    ))}
                 </div>
               ) : (
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
@@ -383,10 +450,34 @@ export function BookingWizard({
               <div className="flex items-center justify-between border-t border-border/70 pt-3">
                 <span className="text-muted-foreground">Ücret</span>
                 <span className="font-display text-lg font-semibold text-primary">
-                  {service ? formatPriceTRY(service.price) : ""}
+                  {service && useReward && loyalty && (
+                    <span className="mr-2 text-sm font-normal text-muted-foreground line-through">
+                      {formatPriceTRY(service.price)}
+                    </span>
+                  )}
+                  {service
+                    ? formatPriceTRY(
+                        useReward && loyalty
+                          ? discountedPrice(service.price, loyalty.percent)
+                          : service.price
+                      )
+                    : ""}
                 </span>
               </div>
             </div>
+
+            {loyalty && loyalty.rewards > 0 && (
+              <label className="mt-4 flex items-center gap-2.5 rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={wantsReward}
+                  onChange={(e) => setWantsReward(e.target.checked)}
+                  className="h-4 w-4 accent-primary"
+                />
+                Sadakat ödülümü kullan (
+                {loyalty.percent === 100 ? "ücretsiz" : `%${loyalty.percent} indirim`})
+              </label>
+            )}
 
             <div className="mt-5">
               <label className="flex items-center gap-1.5 text-sm font-medium" htmlFor="notes">

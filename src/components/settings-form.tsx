@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, Save, Store, MapPin, Clock, Phone } from "lucide-react";
+import { Loader2, Save, Store, MapPin, Clock, Phone, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +25,9 @@ type Settings = {
   closeTime: string;
   instagram: string | null;
   whatsapp: string | null;
+  loyaltyEnabled: boolean;
+  loyaltyTarget: number;
+  loyaltyPercent: number;
 };
 
 export function SettingsForm({ initial }: { initial: Settings }) {
@@ -51,6 +54,9 @@ export function SettingsForm({ initial }: { initial: Settings }) {
         closeTime: form.get("closeTime"),
         instagram: form.get("instagram") || null,
         whatsapp: form.get("whatsapp") || null,
+        loyaltyEnabled: form.get("loyaltyEnabled") === "on",
+        loyaltyTarget: Number(form.get("loyaltyTarget")),
+        loyaltyPercent: Number(form.get("loyaltyPercent")),
       };
       const res = await fetch("/api/settings", {
         method: "PATCH",
@@ -224,6 +230,56 @@ export function SettingsForm({ initial }: { initial: Settings }) {
             <p className="text-xs text-muted-foreground">
               Randevu slotları her berberin kendi programına göre açılır; bu saatler
               bilgi amaçlı sitede gösterilir.
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Sadakat kartı */}
+        <Card className="border-border/70 bg-card/60">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-2 font-display text-lg font-semibold uppercase tracking-wide">
+              <Gift className="h-5 w-5 text-primary" /> Sadakat Kartı
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <label className="flex items-center gap-2.5 text-sm font-medium">
+              <input
+                type="checkbox"
+                name="loyaltyEnabled"
+                defaultChecked={initial.loyaltyEnabled}
+                className="h-4 w-4 accent-primary"
+              />
+              Sadakat kartı açık
+            </label>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="loyaltyTarget">Kaç ziyarette bir</Label>
+                <Input
+                  id="loyaltyTarget"
+                  name="loyaltyTarget"
+                  type="number"
+                  min={2}
+                  max={50}
+                  required
+                  defaultValue={initial.loyaltyTarget}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="loyaltyPercent">İndirim (%)</Label>
+                <Input
+                  id="loyaltyPercent"
+                  name="loyaltyPercent"
+                  type="number"
+                  min={1}
+                  max={100}
+                  required
+                  defaultValue={initial.loyaltyPercent}
+                />
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Müşteri bu kadar ziyareti tamamlayınca sonraki randevusunda indirim kullanır. %100
+              yazarsanız ücretsiz olur. Ziyaretler, kartı ilk açtığınız günden itibaren sayılır.
             </p>
           </CardContent>
         </Card>

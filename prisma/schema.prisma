@@ -26,6 +26,7 @@ model User {
   notesWritten  CustomerNote[] @relation("NoteAuthor")
   notesAbout    CustomerNote[] @relation("NoteSubject")
   notifications Notification[]
+  waitlist      WaitlistEntry[]
 }
 
 model Barber {
@@ -44,6 +45,7 @@ model Barber {
   portfolioItems PortfolioItem[]
   reviews        Review[]
   timeOffs       TimeOff[]
+  waitlist       WaitlistEntry[]
 }
 
 // Berber <-> Hizmet çoktan çoza ilişki (her berberin yapabildiği hizmetler)
@@ -67,6 +69,7 @@ model Service {
 
   barbers      BarberService[]
   appointments Appointment[]
+  waitlist     WaitlistEntry[]
 }
 
 // Berberin haftalık çalışma programı (0 = Pazar, 6 = Cumartesi)
@@ -96,6 +99,7 @@ model Appointment {
   price      Float    // randevu anındaki fiyat anlık görüntüsü
   notes      String?  // müşterinin randevu notu
   staffNote  String?  // berberin randevu/müşteri notu
+  loyaltyUsed Boolean @default(false) // sadakat ödülüyle alındı (price indirimli)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -161,7 +165,7 @@ model Notification {
   id        String    @id @default(cuid())
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type      String    // NEW_BOOKING | BOOKING_CANCELLED | STATUS_CHANGED | NEW_REVIEW
+  type      String    // NEW_BOOKING | BOOKING_CANCELLED | STATUS_CHANGED | NEW_REVIEW | WAITLIST_OPEN
   title     String
   body      String?
   link      String?
@@ -187,4 +191,26 @@ model ShopSettings {
   closeTime String  @default("20:00")
   instagram String?
   whatsapp  String?
+
+  // Sadakat kartı: her loyaltyTarget ziyarette bir, sonraki randevuda loyaltyPercent indirim
+  loyaltyEnabled Boolean @default(false)
+  loyaltyTarget  Int     @default(10)
+  loyaltyPercent Int     @default(50)
+  loyaltySince   String? // YYYY-MM-DD, program ilk açıldığında yazılır
+}
+
+// Dolu gün için bekleyen müşteri: yer açılınca uygulama içi bildirim alır
+model WaitlistEntry {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   User     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  barberId   String
+  barber     Barber   @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  serviceId  String
+  service    Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  date       String   // YYYY-MM-DD
+  createdAt  DateTime @default(now())
+
+  @@unique([customerId, barberId, serviceId, date])
+  @@index([barberId, date])
 }

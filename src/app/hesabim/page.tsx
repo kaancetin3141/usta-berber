@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { MyAccountClient } from "@/components/my-account-client";
 import { NotificationBell } from "@/components/notification-bell";
 import { todayStr } from "@/lib/utils";
+import { loyaltyCard } from "@/lib/loyalty";
 
 export const metadata: Metadata = {
   title: "Hesabım",
@@ -17,19 +18,31 @@ export default async function AccountPage() {
   const user = await getSessionUser();
   if (!user) redirect("/giris?next=/hesabim");
 
-  const [appointments, myReviews] = await Promise.all([
+  const today = todayStr();
+  const [appointments, myReviews, waitlist, settings] = await Promise.all([
     prisma.appointment.findMany({
       where: { customerId: user.id },
       orderBy: [{ date: "desc" }, { startTime: "desc" }],
       include: {
-        service: { select: { name: true } },
-        barber: { include: { user: { select: { name: true } } } },
+        service: { select: { name: true, isActive: true } },
+        barber: {
+          include: { user: { select: { name: true } }, services: { select: { serviceId: true } } },
+        },
       },
     }),
     prisma.review.findMany({
       where: { customerId: user.id },
       select: { appointmentId: true, rating: true, comment: true },
     }),
+    prisma.waitlistEntry.findMany({
+      where: { customerId: user.id, date: { gte: today } },
+      orderBy: { date: "asc" },
+      include: {
+        service: { select: { name: true } },
+        barber: { include: { user: { select: { name: true } } } },
+      },
+    }),
+    prisma.shopSettings.findUnique({ where: { id: "main" } }),
   ]);
 
   // Randevu bazlı değerlendirme haritası (appointmentId -> review)
@@ -41,7 +54,6 @@ export default async function AccountPage() {
     }
   }
 
-  const today = todayStr();
   const upcoming = appointments
     .filter((a) => a.status === "CONFIRMED" && a.date >= today)
     .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
@@ -81,6 +93,13 @@ export default async function AccountPage() {
             upcomingCount: upcoming.length,
           }}
           reviewByAppointment={reviewByAppointment}
+          loyalty={loyaltyCard(settings, appointments)}
+          waitlist={waitlist.map((w) => ({
+            id: w.id,
+            date: w.date,
+            serviceName: w.service.name,
+            barberName: w.barber.user.name,
+          }))}
         />
       </main>
       <SiteFooter />
@@ -98,6 +117,7 @@ type ApptDTO = {
   notes: string | null;
   serviceName: string;
   barberName: string;
+  rebookHref: string | null;
 };
 
 function serialize(a: {
@@ -108,9 +128,17 @@ function serialize(a: {
   status: string;
   price: number;
   notes: string | null;
-  service: { name: string };
-  barber: { user: { name: string } };
+  serviceId: string;
+  barberId: string;
+  service: { name: string; isActive: boolean };
+  barber: { isActive: boolean; user: { name: string }; services: { serviceId: string }[] };
 }): ApptDTO {
+  // Berber ayrıldıysa veya hizmeti bıraktıysa yalnızca hizmet seçili gelir.
+  const barberFits =
+    a.barber.isActive && a.barber.services.some((s) => s.serviceId === a.serviceId);
+  const rebookHref = a.service.isActive
+    ? `/randevu?service=${a.serviceId}${barberFits ? `&berber=${a.barberId}` : ""}`
+    : null;
   return {
     id: a.id,
     date: a.date,
@@ -121,5 +149,6 @@ function serialize(a: {
     notes: a.notes,
     serviceName: a.service.name,
     barberName: a.barber.user.name,
+    rebookHref,
   };
 }

@@ -18,6 +18,9 @@ Kadıköy'deki bir berber salonu için tam kapsamlı, **çok platformlu** (Web +
   - Çakışma (race condition) koruması: slot, kayıt anında yeniden doğrulanır
   - Geçmiş tarihe ve kapalı güne randevu alınamaz
 - **Müşteri hesabı** — yaklaşan/geçmiş randevular, tek tıkla iptal, harcama istatistikleri
+- **Yeniden al** — geçmiş randevu, aynı hizmet ve berber seçili olarak tekrar alınır
+- **Bekleme listesi** — dolu gün için sıraya girilir; iptal olunca veya izin kalkınca uygulama içi bildirim gelir (yer ayrılmaz, ilk alan kazanır)
+- **Sadakat kartı** — sahibin ayarladığı kadar ziyarette bir, sonraki randevuda yüzde indirim (varsayılan kapalı)
 - **Puan & yorum** — tamamlanan randevulardan sonra 1–5 yıldız + yazılı değerlendirme
   (randevu başına bir kez, DB seviyesinde `@unique` güvencesi)
 - **Bildirimler** — müşteri kendi bildirimlerini (durum değişikliği vb.) hesabında görür

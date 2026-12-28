@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { handleApiError } from "@/lib/api";
 import { formatDateTr, hasStarted } from "@/lib/utils";
 import { lockAndCheckConflict } from "@/lib/slots";
+import { notifyWaitlist } from "@/lib/waitlist";
 import { createNotifications, getStaffUserIds } from "@/lib/notifications";
 
 const updateSchema = z.object({
@@ -143,6 +144,10 @@ export async function PATCH(
           },
         ]);
       }
+    }
+
+    if (statusChanged && updated.status === "CANCELLED") {
+      await notifyWaitlist(updated.barberId, updated.date);
     }
 
     return NextResponse.json({ appointment: updated });
