@@ -1,5 +1,6 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { timeToMinutes, minutesToTime } from "@/lib/utils";
+import { addDaysStr, minutesToTime, timesOverlap, timeToMinutes } from "@/lib/utils";
 
 /**
  * Belirli bir berberin, verilen tarihteki müsait saat slotlarını hesaplar.
@@ -16,6 +17,8 @@ export async function getAvailableSlots(
   serviceId: string,
   date: string
 ): Promise<string[]> {
+  if (addDaysStr(date, 0) !== date) return []; // 2026-02-31 gibi olmayan günler
+
   const [service, workingDay, appointments, timeOffs] = await Promise.all([
     prisma.service.findUnique({ where: { id: serviceId } }),
     prisma.workingDay.findUnique({
@@ -58,6 +61,22 @@ export async function getAvailableSlots(
     if (!overlaps) slots.push(minutesToTime(t));
   }
   return slots;
+}
+
+/**
+ * Transaction içinde: aralık başka bir aktif randevuyla çakışıyorsa true döner.
+ * Önce berber satırına yazılır; böylece aynı berbere eşzamanlı işlemler sıraya girer.
+ */
+export async function lockAndCheckConflict(
+  tx: Prisma.TransactionClient,
+  slot: { barberId: string; date: string; startTime: string; endTime: string }
+): Promise<boolean> {
+  await tx.barber.update({ where: { id: slot.barberId }, data: { id: slot.barberId } });
+  const active = await tx.appointment.findMany({
+    where: { barberId: slot.barberId, date: slot.date, status: { not: "CANCELLED" } },
+    select: { startTime: true, endTime: true },
+  });
+  return active.some((a) => timesOverlap(a, slot));
 }
 
 export function weekdayOf(dateStr: string): number {

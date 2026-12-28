@@ -3,7 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { handleApiError } from "@/lib/api";
-import { formatDateTr } from "@/lib/utils";
+import { formatDateTr, hasStarted } from "@/lib/utils";
+import { lockAndCheckConflict } from "@/lib/slots";
 import { createNotifications, getStaffUserIds } from "@/lib/notifications";
 
 const updateSchema = z.object({
@@ -59,24 +60,51 @@ export async function PATCH(
           { status: 400 }
         );
       }
+      if (hasStarted(appointment.date, appointment.startTime)) {
+        return NextResponse.json(
+          { error: "Saati gelmiş randevu iptal edilemez. Lütfen işletmeyi arayın." },
+          { status: 400 }
+        );
+      }
+    }
+    if (
+      (data.status === "COMPLETED" || data.status === "NO_SHOW") &&
+      !hasStarted(appointment.date, appointment.startTime)
+    ) {
+      return NextResponse.json(
+        { error: "Saati gelmemiş randevu tamamlandı veya gelmedi olarak işaretlenemez." },
+        { status: 400 }
+      );
     }
     // Berber/sahip dışında staffNote yazılamaz
     if (data.staffNote !== undefined && !isOwner && !isOwnBarber) {
       return NextResponse.json({ error: "Yetkisiz işlem." }, { status: 403 });
     }
 
-    const updated = await prisma.appointment.update({
-      where: { id },
-      data: {
-        ...(data.status ? { status: data.status } : {}),
-        ...(data.staffNote !== undefined ? { staffNote: data.staffNote || null } : {}),
-      },
-      include: {
-        customer: { select: { id: true, name: true, phone: true } },
-        barber: { include: { user: { select: { id: true, name: true } } } },
-        service: { select: { name: true } },
-      },
+    // İptal edilmiş randevu geri açılırken saat bu arada başkasına verilmiş olabilir
+    const reopening =
+      appointment.status === "CANCELLED" && !!data.status && data.status !== "CANCELLED";
+    const updated = await prisma.$transaction(async (tx) => {
+      if (reopening && (await lockAndCheckConflict(tx, appointment))) return null;
+      return tx.appointment.update({
+        where: { id },
+        data: {
+          ...(data.status ? { status: data.status } : {}),
+          ...(data.staffNote !== undefined ? { staffNote: data.staffNote || null } : {}),
+        },
+        include: {
+          customer: { select: { id: true, name: true, phone: true } },
+          barber: { include: { user: { select: { id: true, name: true } } } },
+          service: { select: { name: true } },
+        },
+      });
     });
+    if (!updated) {
+      return NextResponse.json(
+        { error: "Bu saat artık başka bir randevuya verilmiş." },
+        { status: 409 }
+      );
+    }
 
     // ── Bildirimler ──
     const statusChanged =
