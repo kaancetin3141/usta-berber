@@ -18,6 +18,15 @@ export type BarberEarning = {
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
+/** Randevunun prim oranı ve tutarı: kayıttaki oran, yoksa ustanın güncel oranı. */
+export function rowCommission(
+  row: Pick<EarningRow, "price" | "commissionPercent">,
+  currentPercent = 0
+): { percent: number; amount: number } {
+  const percent = row.commissionPercent ?? currentPercent;
+  return { percent, amount: round((row.price * percent) / 100) };
+}
+
 export function barberEarnings(
   rows: EarningRow[],
   currentPercent: Map<string, number>
@@ -29,10 +38,9 @@ export function barberEarnings(
       e = { barberId: r.barberId, count: 0, revenue: 0, commission: 0, services: [] };
       out.set(r.barberId, e);
     }
-    const percent = r.commissionPercent ?? currentPercent.get(r.barberId) ?? 0;
     e.count += 1;
     e.revenue = round(e.revenue + r.price);
-    e.commission = round(e.commission + (r.price * percent) / 100);
+    e.commission = round(e.commission + rowCommission(r, currentPercent.get(r.barberId)).amount);
     const s = e.services.find((x) => x.name === r.serviceName);
     if (s) {
       s.count += 1;
