@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
+  Check,
   Plus,
   Pencil,
   Loader2,
@@ -49,6 +50,7 @@ type BarberDTO = {
   bio: string | null;
   photoUrl: string | null;
   isActive: boolean;
+  commissionPercent: number;
   serviceIds: string[];
   workingDays: { dayOfWeek: number; startTime: string; endTime: string }[];
   timeOffs: TimeOffDTO[];
@@ -505,6 +507,7 @@ function EmployeeForm({
       title: form.get("title"),
       bio: form.get("bio") || null,
       photoUrl: form.get("photoUrl") || null,
+      commissionPercent: Number(form.get("commissionPercent")) || 0,
       serviceIds: selectedServices,
       workingDays,
     };
@@ -565,6 +568,18 @@ function EmployeeForm({
               <Input id="phone" name="phone" type="tel" defaultValue={barber?.phone ?? ""} />
             </div>
             <div className="space-y-1.5">
+              <Label htmlFor="commissionPercent">Prim oranı (%)</Label>
+              <Input
+                id="commissionPercent"
+                name="commissionPercent"
+                type="number"
+                min={0}
+                max={100}
+                step={1}
+                defaultValue={barber?.commissionPercent ?? 0}
+              />
+            </div>
+            <div className="space-y-1.5">
               <Label htmlFor="photoUrl">Fotoğraf adresi (isteğe bağlı)</Label>
               <Input
                 id="photoUrl"
@@ -603,7 +618,7 @@ function EmployeeForm({
                         : "border-border text-muted-foreground hover:border-primary/50"
                     )}
                   >
-                    {on ? "✓ " : ""}
+                    {on && <Check className="mr-1 inline h-3 w-3" aria-hidden />}
                     {s.name}
                   </button>
                 );

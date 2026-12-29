@@ -7,6 +7,7 @@ export default async function PanelEmployeesPage() {
 
   const [barbers, services] = await Promise.all([
     prisma.barber.findMany({
+      omit: { commissionPercent: false },
       orderBy: [{ isActive: "desc" }, { sortOrder: "asc" }],
       include: {
         user: { select: { id: true, name: true, email: true, phone: true } },
@@ -33,6 +34,7 @@ export default async function PanelEmployeesPage() {
         bio: b.bio,
         photoUrl: b.photoUrl,
         isActive: b.isActive,
+        commissionPercent: b.commissionPercent,
         serviceIds: b.services.map((s) => s.serviceId),
         workingDays: b.workingDays.map((w) => ({
           dayOfWeek: w.dayOfWeek,

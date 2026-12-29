@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Art3D } from "@/components/art-3d";
 import {
   CalendarDays,
   Clock,
@@ -497,7 +498,7 @@ function ReviewDialog({
             ))}
           </div>
           <p className="text-center text-sm text-muted-foreground">
-            {"★★★★★".slice(0, hover || rating)} — {RATING_LABELS[(hover || rating)]}
+            {RATING_LABELS[(hover || rating)]}
           </p>
           <div className="space-y-1.5">
             <label
@@ -541,7 +542,8 @@ const RATING_LABELS: Record<number, string> = {
 
 function EmptyState({ text, action }: { text: string; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed border-border py-14 text-center text-muted-foreground">
+    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed border-border py-10 text-center text-muted-foreground">
+      <Art3D name="berber" />
       <p className="text-sm">{text}</p>
       {action}
     </div>

@@ -38,6 +38,7 @@ model Barber {
   photoUrl String?
   isActive Boolean @default(true)
   sortOrder Int    @default(0)
+  commissionPercent Int @default(0) // prim oranı (%)
 
   services       BarberService[]
   appointments   Appointment[]
@@ -99,6 +100,7 @@ model Appointment {
   price      Float    // randevu anındaki fiyat anlık görüntüsü
   notes      String?  // müşterinin randevu notu
   staffNote  String?  // berberin randevu/müşteri notu
+  commissionPercent Int? // tamamlanırken ustanın prim oranı; sonradan değişen oran geçmişi etkilemez
   loyaltyUsed Boolean @default(false) // sadakat ödülüyle alındı (price indirimli)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

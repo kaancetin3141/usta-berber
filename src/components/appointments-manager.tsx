@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Art3D } from "@/components/art-3d";
 import {
   CalendarDays,
   Check,
@@ -245,7 +246,8 @@ export function AppointmentsManager({
 
       {/* Liste */}
       {filtered.length === 0 ? (
-        <div className="mt-8 rounded-lg border border-dashed border-border py-14 text-center text-sm text-muted-foreground">
+        <div className="mt-8 flex flex-col items-center gap-3 rounded-lg border border-dashed border-border py-12 text-center text-sm text-muted-foreground">
+          <Art3D name="takvim" />
           Filtrelere uyan randevu bulunamadı.
         </div>
       ) : (
@@ -297,8 +299,9 @@ export function AppointmentsManager({
                         <TableCell className="hidden md:table-cell">
                           <p>{a.serviceName}</p>
                           {a.notes && (
-                            <p className="max-w-[200px] truncate text-xs text-muted-foreground">
-                              💬 {a.notes}
+                            <p className="flex max-w-[200px] items-center gap-1 text-xs text-muted-foreground">
+                              <StickyNote className="h-3 w-3 shrink-0" aria-hidden />
+                              <span className="truncate">{a.notes}</span>
                             </p>
                           )}
                         </TableCell>

@@ -31,7 +31,10 @@ export async function PATCH(
     const appointment = await prisma.appointment.findUnique({
       where: { id },
       include: {
-        barber: { include: { user: { select: { id: true, name: true } } } },
+        barber: {
+          omit: { commissionPercent: false },
+          include: { user: { select: { id: true, name: true } } },
+        },
         service: { select: { name: true } },
       },
     });
@@ -91,6 +94,9 @@ export async function PATCH(
         where: { id },
         data: {
           ...(data.status ? { status: data.status } : {}),
+          ...(data.status === "COMPLETED" && appointment.status !== "COMPLETED"
+            ? { commissionPercent: appointment.barber.commissionPercent }
+            : {}),
           ...(data.staffNote !== undefined ? { staffNote: data.staffNote || null } : {}),
         },
         include: {

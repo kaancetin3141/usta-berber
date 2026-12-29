@@ -14,6 +14,7 @@ import {
   Settings,
   LogOut,
   Globe,
+  Wallet,
   Menu,
   X,
 } from "lucide-react";
@@ -28,6 +29,7 @@ const NAV = [
   { href: "/panel", label: "Dashboard", icon: LayoutDashboard, roles: ["OWNER", "EMPLOYEE"] },
   { href: "/panel/randevular", label: "Randevular", icon: CalendarDays, roles: ["OWNER", "EMPLOYEE"] },
   { href: "/panel/musteriler", label: "Müşteriler", icon: Users, roles: ["OWNER", "EMPLOYEE"] },
+  { href: "/panel/kazanc", label: "Kazanç ve Prim", icon: Wallet, roles: ["OWNER", "EMPLOYEE"] },
   { href: "/panel/yorumlar", label: "Yorumlar", icon: Star, roles: ["OWNER"] },
   { href: "/panel/hizmetler", label: "Hizmetler", icon: Scissors, roles: ["OWNER"] },
   { href: "/panel/calisanlar", label: "Çalışanlar", icon: User, roles: ["OWNER"] },
