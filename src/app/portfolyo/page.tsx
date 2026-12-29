@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Scissors } from "lucide-react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
@@ -68,8 +69,8 @@ export default async function PortfolioPage() {
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">{p.description}</p>
                 {p.barber && (
-                  <p className="mt-1 text-xs font-medium text-primary">
-                    ✂ {p.barber.user.name}
+                  <p className="mt-1 flex items-center gap-1 text-xs font-medium text-primary">
+                    <Scissors className="h-3 w-3" aria-hidden /> {p.barber.user.name}
                   </p>
                 )}
               </figcaption>

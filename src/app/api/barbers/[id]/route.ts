@@ -11,6 +11,7 @@ const updateSchema = z.object({
   title: z.string().min(2).optional(),
   bio: z.string().optional().nullable(),
   photoUrl: z.string().optional().nullable(),
+  commissionPercent: z.number().int().min(0, "Prim oranı 0-100 arası olmalı").max(100, "Prim oranı 0-100 arası olmalı").optional(),
   isActive: z.boolean().optional(),
   serviceIds: z.array(z.string()).optional(),
   workingDays: z
@@ -54,6 +55,9 @@ export async function PATCH(
           ...(data.title ? { title: data.title } : {}),
           ...(data.bio !== undefined ? { bio: data.bio || null } : {}),
           ...(data.photoUrl !== undefined ? { photoUrl: data.photoUrl || null } : {}),
+          ...(data.commissionPercent !== undefined
+            ? { commissionPercent: data.commissionPercent }
+            : {}),
           ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
         },
       });

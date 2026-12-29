@@ -51,6 +51,7 @@ const barberSchema = z.object({
   title: z.string().min(2).default("Berber"),
   bio: z.string().optional().nullable(),
   photoUrl: z.string().optional().nullable(),
+  commissionPercent: z.number().int().min(0, "Prim oranı 0-100 arası olmalı").max(100, "Prim oranı 0-100 arası olmalı").default(0),
   serviceIds: z.array(z.string()).default([]),
   workingDays: z
     .array(
@@ -86,6 +87,7 @@ export async function POST(req: NextRequest) {
         barber: {
           create: {
             title: data.title,
+            commissionPercent: data.commissionPercent,
             bio: data.bio?.trim() || null,
             photoUrl: data.photoUrl?.trim() || null,
             sortOrder: (maxOrder._max.sortOrder ?? 0) + 1,

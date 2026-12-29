@@ -3,7 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Star, Trash2, EyeOff, Eye, Loader2, MessageSquareOff } from "lucide-react";
+import { Art3D } from "@/components/art-3d";
+import { Star, Trash2, EyeOff, Eye, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -135,7 +136,7 @@ export function ReviewsManager({
       <div className="mt-6 space-y-3">
         {reviews.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border py-16 text-center text-muted-foreground">
-            <MessageSquareOff className="h-8 w-8" />
+            <Art3D name="kalpler" />
             <p className="text-sm">Henüz müşteri değerlendirmesi yok.</p>
             <p className="text-xs">
               Tamamlanan randevularda müşterilere &quot;Değerlendir&quot; düğmesi görünür.

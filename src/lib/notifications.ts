@@ -4,7 +4,8 @@ export type NotificationType =
   | "NEW_BOOKING"
   | "BOOKING_CANCELLED"
   | "STATUS_CHANGED"
-  | "NEW_REVIEW";
+  | "NEW_REVIEW"
+  | "WAITLIST_OPEN";
 
 type NotificationEntry = {
   userId: string;

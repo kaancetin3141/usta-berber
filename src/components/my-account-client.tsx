@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Art3D } from "@/components/art-3d";
 import {
   CalendarDays,
   Clock,
@@ -17,6 +18,9 @@ import {
   Check,
   Star,
   MessageSquareText,
+  RotateCcw,
+  Gift,
+  Hourglass,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, formatDateTr, formatPriceTRY, hasStarted, STATUS_LABELS } from "@/lib/utils";
+import type { LoyaltyCard } from "@/lib/loyalty";
 
 type Appt = {
   id: string;
@@ -46,7 +51,10 @@ type Appt = {
   notes: string | null;
   serviceName: string;
   barberName: string;
+  rebookHref: string | null;
 };
+
+type Waiting = { id: string; date: string; serviceName: string; barberName: string };
 
 const STATUS_BADGE: Record<string, { variant: "success" | "warning" | "destructive" | "muted"; icon: React.ReactNode }> = {
   CONFIRMED: { variant: "warning", icon: <CircleCheck className="h-3.5 w-3.5" /> },
@@ -62,11 +70,15 @@ export function MyAccountClient({
   past,
   stats,
   reviewByAppointment,
+  loyalty,
+  waitlist,
 }: {
   upcoming: Appt[];
   past: Appt[];
   stats: { completedCount: number; totalSpent: number; upcomingCount: number };
   reviewByAppointment: Record<string, ReviewInfo>;
+  loyalty: LoyaltyCard | null;
+  waitlist: Waiting[];
 }) {
   const router = useRouter();
   const [cancelId, setCancelId] = React.useState<string | null>(null);
@@ -97,8 +109,24 @@ export function MyAccountClient({
     }
   };
 
+  const leaveWaitlist = async (id: string) => {
+    try {
+      const res = await fetch(`/api/waitlist/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        toast.error((await res.json()).error ?? "Sıradan çıkılamadı.");
+        return;
+      }
+      toast.success("Bekleme listesinden çıktınız.");
+      router.refresh();
+    } catch {
+      toast.error("Bağlantı hatası.");
+    }
+  };
+
   return (
     <div className="mt-8">
+      {loyalty && <LoyaltyPanel card={loyalty} />}
+
       {/* İstatistikler */}
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
@@ -117,6 +145,29 @@ export function MyAccountClient({
           value={formatPriceTRY(stats.totalSpent)}
         />
       </div>
+
+      {waitlist.length > 0 && (
+        <section className="mt-8 rounded-lg border border-border/70 bg-card/60 p-5">
+          <h2 className="font-display flex items-center gap-2 text-lg font-semibold uppercase tracking-wide">
+            <Hourglass className="h-5 w-5 text-primary" /> Bekleme listem
+          </h2>
+          <ul className="mt-2 divide-y divide-border/70 text-sm">
+            {waitlist.map((w) => (
+              <li key={w.id} className="flex items-center justify-between gap-3 py-2.5">
+                <span>
+                  <span className="font-medium">{formatDateTr(w.date)}</span>
+                  <span className="block text-muted-foreground">
+                    {w.serviceName} · {w.barberName}
+                  </span>
+                </span>
+                <Button size="sm" variant="outline" onClick={() => leaveWaitlist(w.id)}>
+                  Sıradan Çık
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <Tabs defaultValue="upcoming" className="mt-8">
         <TabsList className="w-full sm:w-auto">
@@ -202,6 +253,49 @@ export function MyAccountClient({
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function LoyaltyPanel({ card }: { card: LoyaltyCard }) {
+  const prize = card.percent === 100 ? "ücretsiz randevu" : `%${card.percent} indirim`;
+  return (
+    <section className="mb-4 rounded-lg border border-primary/40 bg-primary/5 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display flex items-center gap-2 text-lg font-semibold uppercase tracking-wide">
+          <Gift className="h-5 w-5 text-primary" /> Sadakat kartım
+        </h2>
+        <span className="text-sm text-muted-foreground">
+          {card.stamps} / {card.target}
+        </span>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2" aria-hidden>
+        {Array.from({ length: card.target }).map((_, i) => (
+          <span
+            key={i}
+            className={cn(
+              "flex h-8 w-8 items-center justify-center rounded-full border",
+              i < card.stamps
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-dashed border-border text-muted-foreground"
+            )}
+          >
+            {i < card.stamps ? <Scissors className="h-4 w-4" /> : <span className="text-xs">{i + 1}</span>}
+          </span>
+        ))}
+      </div>
+      <p className="mt-3 text-sm text-muted-foreground">
+        {card.rewards > 0
+          ? `${card.rewards} ödülünüz hazır: ${prize}. Randevu alırken onay adımında kullanabilirsiniz.`
+          : `${card.target - card.stamps} ziyaret sonra ${prize} kazanırsınız.`}
+      </p>
+      {card.rewards > 0 && (
+        <Button asChild size="sm" className="mt-3">
+          <Link href="/randevu">
+            <CalendarPlus className="h-4 w-4" /> Ödülle Randevu Al
+          </Link>
+        </Button>
+      )}
+    </section>
   );
 }
 
@@ -315,6 +409,13 @@ function AppointmentCard({
                 <Star className="h-3.5 w-3.5" /> Değerlendir
               </Button>
             )}
+            {onReview && appt.rebookHref && (
+              <Button size="sm" variant="outline" asChild>
+                <Link href={appt.rebookHref}>
+                  <RotateCcw className="h-3.5 w-3.5" /> Yeniden Al
+                </Link>
+              </Button>
+            )}
           </div>
         </div>
       </CardContent>
@@ -397,7 +498,7 @@ function ReviewDialog({
             ))}
           </div>
           <p className="text-center text-sm text-muted-foreground">
-            {"★★★★★".slice(0, hover || rating)} — {RATING_LABELS[(hover || rating)]}
+            {RATING_LABELS[(hover || rating)]}
           </p>
           <div className="space-y-1.5">
             <label
@@ -441,7 +542,8 @@ const RATING_LABELS: Record<number, string> = {
 
 function EmptyState({ text, action }: { text: string; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed border-border py-14 text-center text-muted-foreground">
+    <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed border-border py-10 text-center text-muted-foreground">
+      <Art3D name="berber" />
       <p className="text-sm">{text}</p>
       {action}
     </div>

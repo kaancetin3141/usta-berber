@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { handleApiError } from "@/lib/api";
 import { timeToMinutes, minutesToTime, todayStr, formatDateTr } from "@/lib/utils";
 import { getAvailableSlots, lockAndCheckConflict } from "@/lib/slots";
+import { discountedPrice, loyaltyCard } from "@/lib/loyalty";
 import { createNotifications, getStaffUserIds } from "@/lib/notifications";
 
 const createSchema = z.object({
@@ -13,6 +14,7 @@ const createSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tarih YYYY-MM-DD formatında olmalı"),
   startTime: z.string().regex(/^\d{2}:\d{2}$/),
   notes: z.string().max(500).optional().nullable(),
+  useReward: z.boolean().optional(),
 });
 
 /** Rol bazlı randevu listesi. */
@@ -94,6 +96,25 @@ export async function POST(req: NextRequest) {
     const appointment = await prisma.$transaction(async (tx) => {
       const slot = { barberId: barber.id, date: data.date, startTime: data.startTime, endTime };
       if (await lockAndCheckConflict(tx, slot)) return null;
+
+      // Ödül kilit altında sayılır: aynı ödül iki randevuda kullanılamaz.
+      let price = service.price;
+      if (data.useReward) {
+        const [settings, visits] = await Promise.all([
+          tx.shopSettings.findUnique({ where: { id: "main" } }),
+          tx.appointment.findMany({
+            where: { customerId: user.id },
+            select: { date: true, status: true, loyaltyUsed: true },
+          }),
+        ]);
+        const card = loyaltyCard(settings, visits);
+        if (!card || card.rewards < 1) return "NO_REWARD" as const;
+        price = discountedPrice(service.price, card.percent);
+      }
+
+      await tx.waitlistEntry.deleteMany({
+        where: { customerId: user.id, barberId: barber.id, serviceId: service.id, date: data.date },
+      });
       return tx.appointment.create({
         data: {
           customerId: user.id,
@@ -102,7 +123,8 @@ export async function POST(req: NextRequest) {
           date: data.date,
           startTime: data.startTime,
           endTime,
-          price: service.price,
+          price,
+          loyaltyUsed: data.useReward ?? false,
           notes: data.notes?.trim() || null,
           status: "CONFIRMED",
         },
@@ -117,6 +139,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Seçtiğiniz saat az önce doldu. Lütfen başka bir saat seçin." },
         { status: 409 }
+      );
+    }
+
+    if (appointment === "NO_REWARD") {
+      return NextResponse.json(
+        { error: "Kullanılabilir sadakat ödülünüz yok." },
+        { status: 400 }
       );
     }
 

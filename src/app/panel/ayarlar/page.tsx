@@ -23,6 +23,9 @@ export default async function PanelSettingsPage() {
         closeTime: settings?.closeTime ?? "20:00",
         instagram: settings?.instagram ?? "",
         whatsapp: settings?.whatsapp ?? "",
+        loyaltyEnabled: settings?.loyaltyEnabled ?? false,
+        loyaltyTarget: settings?.loyaltyTarget ?? 10,
+        loyaltyPercent: settings?.loyaltyPercent ?? 50,
       }}
     />
   );

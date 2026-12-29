@@ -3,7 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, Pencil, Loader2, Trash2, Images } from "lucide-react";
+import { Art3D } from "@/components/art-3d";
+import { Plus, Pencil, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -147,7 +148,7 @@ export function PortfolioManager({
         ))}
         {items.length === 0 && (
           <div className="col-span-full flex flex-col items-center gap-3 rounded-lg border border-dashed border-border py-16 text-center text-muted-foreground">
-            <Images className="h-10 w-10" />
+            <Art3D name="makine" />
             <p className="text-sm">Henüz portföy çalışması yok.</p>
           </div>
         )}

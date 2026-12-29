@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { handleApiError } from "@/lib/api";
+import { todayStr } from "@/lib/utils";
 
 /** Public: mağaza bilgileri. */
 export async function GET() {
@@ -28,13 +29,25 @@ const settingsSchema = z.object({
   closeTime: z.string().optional(),
   instagram: z.string().optional().nullable(),
   whatsapp: z.string().optional().nullable(),
+  loyaltyEnabled: z.boolean().optional(),
+  loyaltyTarget: z.number().int().min(2).max(50).optional(),
+  loyaltyPercent: z.number().int().min(1).max(100).optional(),
 });
 
 /** Owner: mağaza ayarlarını güncelle. */
 export async function PATCH(req: NextRequest) {
   try {
     await requireRole("OWNER");
-    const data = settingsSchema.parse(await req.json());
+    const input = settingsSchema.parse(await req.json());
+    const current = await prisma.shopSettings.findUnique({
+      where: { id: "main" },
+      select: { loyaltySince: true },
+    });
+    // İlk açılış tarihi bir kez yazılır; kapatıp açmak damgaları silmez.
+    const data = {
+      ...input,
+      ...(input.loyaltyEnabled && !current?.loyaltySince ? { loyaltySince: todayStr() } : {}),
+    };
 
     const settings = await prisma.shopSettings.upsert({
       where: { id: "main" },

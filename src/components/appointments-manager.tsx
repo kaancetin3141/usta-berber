@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Art3D } from "@/components/art-3d";
 import {
   CalendarDays,
   Check,
@@ -11,6 +12,7 @@ import {
   Loader2,
   StickyNote,
   Search,
+  Hourglass,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,10 +47,20 @@ type Appt = {
   price: number;
   notes: string | null;
   staffNote: string | null;
+  loyaltyUsed: boolean;
   customerId: string;
   customerName: string;
   customerPhone: string | null;
   barberId: string;
+  barberName: string;
+  serviceName: string;
+};
+
+type Waiting = {
+  id: string;
+  date: string;
+  customerName: string;
+  customerPhone: string | null;
   barberName: string;
   serviceName: string;
 };
@@ -63,10 +75,12 @@ const STATUS_BADGE: Record<string, string> = {
 export function AppointmentsManager({
   initialAppointments,
   barbers,
+  waitlist,
   canSeeAllBarbers,
 }: {
   initialAppointments: Appt[];
   barbers: { id: string; name: string }[];
+  waitlist: Waiting[];
   canSeeAllBarbers: boolean;
 }) {
   const router = useRouter();
@@ -160,6 +174,38 @@ export function AppointmentsManager({
         </div>
       </div>
 
+      {waitlist.length > 0 && (
+        <details className="mt-5 rounded-lg border border-border/70 bg-card/60 px-4 py-3">
+          <summary className="cursor-pointer text-sm font-medium">
+            <Hourglass className="mr-2 inline h-4 w-4 text-primary" />
+            Bekleme listesi ({waitlist.length})
+          </summary>
+          <ul className="mt-3 divide-y divide-border/70 text-sm">
+            {waitlist.map((w) => (
+              <li key={w.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+                <span>
+                  <span className="font-medium">{w.customerName}</span>{" "}
+                  <span className="text-muted-foreground">
+                    {w.serviceName} · {w.barberName} · {formatDateTr(w.date)}
+                  </span>
+                </span>
+                {w.customerPhone && (
+                  <a
+                    href={`tel:${w.customerPhone.replace(/\s/g, "")}`}
+                    className="text-xs text-muted-foreground hover:text-primary"
+                  >
+                    {w.customerPhone}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted-foreground">
+            O günde yer açılınca bekleyenler uygulama içinde bildirim alır.
+          </p>
+        </details>
+      )}
+
       {/* Filtreler */}
       <div className="mt-5 flex flex-wrap gap-2.5">
         <div className="relative min-w-[200px] flex-1">
@@ -200,7 +246,8 @@ export function AppointmentsManager({
 
       {/* Liste */}
       {filtered.length === 0 ? (
-        <div className="mt-8 rounded-lg border border-dashed border-border py-14 text-center text-sm text-muted-foreground">
+        <div className="mt-8 flex flex-col items-center gap-3 rounded-lg border border-dashed border-border py-12 text-center text-sm text-muted-foreground">
+          <Art3D name="takvim" />
           Filtrelere uyan randevu bulunamadı.
         </div>
       ) : (
@@ -252,8 +299,9 @@ export function AppointmentsManager({
                         <TableCell className="hidden md:table-cell">
                           <p>{a.serviceName}</p>
                           {a.notes && (
-                            <p className="max-w-[200px] truncate text-xs text-muted-foreground">
-                              💬 {a.notes}
+                            <p className="flex max-w-[200px] items-center gap-1 text-xs text-muted-foreground">
+                              <StickyNote className="h-3 w-3 shrink-0" aria-hidden />
+                              <span className="truncate">{a.notes}</span>
                             </p>
                           )}
                         </TableCell>
@@ -264,6 +312,9 @@ export function AppointmentsManager({
                         )}
                         <TableCell className="hidden sm:table-cell">
                           {formatPriceTRY(a.price)}
+                          {a.loyaltyUsed && (
+                            <p className="text-xs text-primary">Sadakat ödülü</p>
+                          )}
                         </TableCell>
                         <TableCell>
                           <span

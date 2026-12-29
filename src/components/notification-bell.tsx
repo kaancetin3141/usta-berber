@@ -33,6 +33,7 @@ const TYPE_ICON: Record<string, React.ReactNode> = {
   NEW_BOOKING: <CalendarPlus className="h-4 w-4 text-primary" />,
   BOOKING_CANCELLED: <CalendarX2 className="h-4 w-4 text-destructive" />,
   STATUS_CHANGED: <RefreshCcw className="h-4 w-4 text-success" />,
+  WAITLIST_OPEN: <CalendarPlus className="h-4 w-4 text-success" />,
   NEW_REVIEW: <Star className="h-4 w-4 text-primary" />,
 };
 

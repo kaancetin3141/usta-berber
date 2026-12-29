@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Clock, CalendarDays } from "lucide-react";
+import { Check, Clock, CalendarDays } from "lucide-react";
+import { Art3D, artForService } from "@/components/art-3d";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { prisma } from "@/lib/prisma";
@@ -49,13 +50,16 @@ export default async function ServicesPage() {
               key={s.id}
               className="flex flex-col rounded-lg border border-border/70 bg-card/60 p-5 transition-colors hover:border-primary/40"
             >
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-4">
+                <Art3D name={artForService(s.name)} className="-my-1 h-20 w-20 shrink-0" />
+                <div className="flex min-w-0 flex-1 items-start justify-between gap-3 pt-1">
                 <h2 className="font-display text-xl font-semibold uppercase tracking-wide">
                   {s.name}
                 </h2>
                 <span className="font-display shrink-0 text-xl font-semibold text-primary">
                   {formatPriceTRY(s.price)}
                 </span>
+                </div>
               </div>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 {s.description}
@@ -111,7 +115,7 @@ export default async function ServicesPage() {
                     {services.map((s) => (
                       <td key={s.id} className="px-4 py-3 text-center">
                         {b.services.some((bs) => bs.serviceId === s.id) ? (
-                          <span className="text-primary">✓</span>
+                          <Check className="mx-auto h-4 w-4 text-primary" aria-label="Yapıyor" />
                         ) : (
                           <span className="text-muted-foreground/40">—</span>
                         )}

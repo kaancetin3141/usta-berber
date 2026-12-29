@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { handleApiError } from "@/lib/api";
+import { notifyWaitlist } from "@/lib/waitlist";
 
 /** OWNER: izin kaydını sil. */
 export async function DELETE(
@@ -18,6 +19,7 @@ export async function DELETE(
     }
 
     await prisma.timeOff.delete({ where: { id } });
+    await notifyWaitlist(existing.barberId, existing.date);
     return NextResponse.json({ ok: true });
   } catch (err) {
     return handleApiError(err);
