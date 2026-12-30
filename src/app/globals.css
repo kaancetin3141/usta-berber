@@ -122,3 +122,17 @@ body {
 .animate-in {
   animation: fade-in-up 0.4s ease both;
 }
+
+/* Yazdırma ve PDF: kâğıt beyaz kalsın, animasyon ilk karede donmasın */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+@media print {
+  body {
+    background: #fff;
+  }
+  .animate-in {
+    animation: none;
+  }
+}

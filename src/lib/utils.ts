@@ -20,6 +20,9 @@ export function formatDateTr(dateStr: string, withDay = true): string {
   return withDay ? `${base}, ${DAYS_TR[dt.getUTCDay()]}` : base;
 }
 
+/** "2026-12" -> "Aralık 2026" */
+export const formatMonthTr = (month: string) => formatDateTr(`${month}-01`, false).replace(/^1 /, "");
+
 export function formatPriceTRY(value: number): string {
   return new Intl.NumberFormat("tr-TR", {
     style: "currency",

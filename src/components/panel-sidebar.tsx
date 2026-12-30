@@ -129,7 +129,7 @@ export function PanelSidebar({
   return (
     <>
       {/* Mobil üst bar */}
-      <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-card px-4 lg:hidden">
+      <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-card px-4 lg:hidden print:hidden">
         <div className="flex items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded bg-primary font-display text-xs font-bold text-primary-foreground">
             {shopName.slice(0, 2).toUpperCase()}
@@ -149,18 +149,18 @@ export function PanelSidebar({
           </button>
         </div>
       </div>
-      <div className="h-14 lg:hidden" />
+      <div className="h-14 lg:hidden print:hidden" />
 
       {/* Mobil çekmece */}
       {mobileOpen && (
-        <div className="fixed inset-x-0 top-14 z-40 border-b border-border bg-card lg:hidden">
+        <div className="fixed inset-x-0 top-14 z-40 border-b border-border bg-card lg:hidden print:hidden">
           {navContent}
           {footer}
         </div>
       )}
 
       {/* Masaüstü sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card/50 lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card/50 lg:flex print:hidden">
         {header}
         {navContent}
         {footer}

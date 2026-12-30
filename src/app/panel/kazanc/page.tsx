@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
 import { Art3D } from "@/components/art-3d";
 import { PendingAppointments } from "@/components/pending-appointments";
 import { Avatar } from "@/components/ui/avatar";
@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRolePage } from "@/lib/auth";
 import { barberEarnings, pickMonth, shiftMonth } from "@/lib/earnings";
 import { prisma } from "@/lib/prisma";
-import { formatDateTr, formatPriceTRY, hasStarted, todayStr } from "@/lib/utils";
+import { formatDateTr, formatMonthTr, formatPriceTRY, hasStarted, todayStr } from "@/lib/utils";
 
 export const metadata = { title: "Kazanç ve Prim" };
 
@@ -67,7 +67,7 @@ export default async function EarningsPage({
   const commission = [...earnings.values()].reduce((s, e) => s + e.commission, 0);
   const pending = open.filter((a) => hasStarted(a.date, a.startTime));
 
-  const monthLabel = formatDateTr(`${month}-01`, false).replace(/^1 /, "");
+  const monthLabel = formatMonthTr(month);
   const next = shiftMonth(month, 1);
   const hasNext = next <= today.slice(0, 7);
 
@@ -109,6 +109,14 @@ export default async function EarningsPage({
           )}
         </div>
       </div>
+
+      {completed.length > 0 && (
+        <Button asChild className="mt-4 h-11">
+          <Link href={`/panel/kazanc/dokum?ay=${month}`}>
+            <FileText /> Prim dökümü (PDF)
+          </Link>
+        </Button>
+      )}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {totals.map((t) => (
@@ -187,6 +195,13 @@ export default async function EarningsPage({
                       </li>
                     ))}
                   </ul>
+                )}
+                {e && isOwner && (
+                  <Button asChild variant="outline" className="mt-4 h-11 w-full">
+                    <Link href={`/panel/kazanc/dokum?ay=${month}&usta=${b.id}`} aria-label={`${b.user.name} için prim dökümü`}>
+                      <FileText /> Bu ustanın dökümü
+                    </Link>
+                  </Button>
                 )}
               </CardContent>
             </Card>

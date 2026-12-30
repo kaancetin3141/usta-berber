@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { barberEarnings, pickMonth, shiftMonth } from "./earnings";
+import { barberEarnings, pickMonth, rowCommission, shiftMonth } from "./earnings";
 
 const row = (barberId: string, price: number, commissionPercent: number | null, serviceName = "Saç Kesimi") => ({
   barberId, price, commissionPercent, serviceName,
@@ -19,6 +19,14 @@ test("ciro ve prim ustaya göre toplanır", () => {
 test("oran sonradan değişse de tamamlanmış randevu eski oranla kalır, oransız eski kayıt güncel oranı alır", () => {
   const e = barberEarnings([row("a", 100, 40), row("a", 100, null), row("a", 100, 0)], new Map([["a", 50]]));
   assert.equal(e.get("a")?.commission, 90);
+});
+
+test("dökümdeki satır primleri toplamla kuruşu kuruşuna tutar", () => {
+  const rows = [row("a", 99.99, 33), row("a", 33.33, 33), row("a", 0.05, 50), row("a", 210, null)];
+  const lines = rows.map((r) => rowCommission(r, 45));
+  assert.deepEqual(lines.map((l) => l.percent), [33, 33, 50, 45]);
+  const sum = Math.round(lines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
+  assert.equal(barberEarnings(rows, new Map([["a", 45]])).get("a")?.commission, sum);
 });
 
 test("ay seçimi", () => {
